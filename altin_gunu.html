@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Altın Günü Savaşları</title>
+    <style>
+        /* --- CSS STYLING --- */
+        :root {
+            --primary: #f2e2ce;
+            --accent: #d35400;
+            --text-dark: #2c3e50;
+            --game-bg: #e6cec1;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #2c3e50;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            color: var(--text-dark);
+            user-select: none;
+        }
+
+        #game-container {
+            width: 800px;
+            height: 600px;
+            background-color: var(--primary);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            border-radius: 10px;
+        }
+
+        .scene {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .active-scene {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            background-color: #e67e22;
+        }
+
+        .log-box {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            border: 2px solid var(--accent);
+            min-height: 30px;
+            transition: opacity 0.3s;
+        }
+
+        /* BUS SCENE */
+        #scene-bus {
+            background-image: url('bus_bg.png'); /* Kullanıcının atadığı görsel */
+            background-size: cover;
+            background-position: center;
+        }
+
+        .bus-graphic {
+            width: 300px;
+            height: 150px;
+            background-color: #e74c3c;
+            border-radius: 20px 20px 0 0;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 30px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            border-bottom: 5px solid #333;
+            transition: transform 0.3s;
+        }
+        
+        .bus-graphic::after, .bus-graphic::before {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            width: 40px;
+            height: 40px;
+            background: #222;
+            border-radius: 50%;
+        }
+        .bus-graphic::after { left: 20px; }
+        .bus-graphic::before { right: 20px; }
+
+        .bus-door {
+            position: absolute;
+            right: 40px;
+            bottom: 0;
+            width: 40px;
+            height: 80px;
+            background: #ccc;
+            border: 2px solid #333;
+            border-bottom: none;
+        }
+
+        @keyframes climbHill {
+            0% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-50px) rotate(-5deg); }
+            100% { transform: translateY(-100px) rotate(0deg); }
+        }
+
+        .climbing {
+            animation: climbHill 5s linear forwards;
+        }
+
+        .speech-bubble {
+            position: absolute;
+            background: white;
+            border-radius: 20px;
+            padding: 15px;
+            font-size: 18px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            opacity: 0;
+            transition: opacity 0.5s;
+            max-width: 200px;
+            text-align: center;
+            z-index: 10;
+        }
+        
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            margin-left: -10px;
+            border-width: 10px 10px 0;
+            border-style: solid;
+            border-color: white transparent transparent transparent;
+        }
+
+        /* INTRO SCENE */
+        #scene-intro { background-color: var(--primary); }
+
+        .portrait {
+            width: 200px;
+            height: 200px;
+            background-color: #bdc3c7;
+            border-radius: 50%;
+            margin-bottom: 20px;
+            border: 5px solid var(--accent);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            background-size: cover;
+            background-position: center;
+        }
+
+        .char-desc {
+            font-size: 16px;
+            text-align: center;
+            max-width: 80%;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+        
+        .char-name {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: var(--accent);
+        }
+
+        .char-role {
+            font-size: 18px;
+            font-style: italic;
+            color: #555;
+            margin-bottom: 15px;
+        }
+
+        /* GAME SCENE */
+        #scene-game {
+            background: var(--game-bg);
+            background-image: repeating-linear-gradient(45deg, rgba(0,0,0,0.05) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.05) 75%, rgba(0,0,0,0.05)), repeating-linear-gradient(45deg, rgba(0,0,0,0.05) 25%, var(--game-bg) 25%, var(--game-bg) 75%, rgba(0,0,0,0.05) 75%, rgba(0,0,0,0.05));
+            background-position: 0 0, 20px 20px;
+            background-size: 40px 40px;
+        }
+        
+        .zeugma-painting {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 140px;
+            background-image: url('C:/Users/Fatma Büşra Özkaya/.gemini/antigravity/brain/e78544d0-e113-4431-b480-f9087faf9ed9/zeugma_painting_1773445987543.png');
+            background-size: cover;
+            background-position: center;
+            border: 8px solid #5e503f;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .game-ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 16px;
+            z-index: 100;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .aunts-sidebar {
+            position: absolute;
+            left: 10px;
+            top: 60px;
+            bottom: 20px;
+            width: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            z-index: 50;
+        }
+
+        .aunt-btn {
+            width: 100px;
+            height: 100px;
+            background: #fff;
+            border: 3px solid #ccc;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s, border-color 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .aunt-btn:hover {
+            transform: scale(1.05);
+            border-color: var(--accent);
+        }
+
+        .aunt-btn img {
+            width: 100%;
+            height: 70px;
+            object-fit: cover;
+            border-bottom: 2px solid #ccc;
+            transition: filter 0.3s;
+        }
+        
+        /* Emotion Overlays */
+        .aunt-btn.happy::after {
+            content: '😍';
+            position: absolute;
+            top: 5px;
+            font-size: 50px;
+            animation: popInOut 1s forwards;
+            z-index: 10;
+            text-shadow: 0 0 10px white;
+        }
+
+        .aunt-btn.sad::after {
+            content: '😠';
+            position: absolute;
+            top: 5px;
+            font-size: 50px;
+            animation: popInOut 1s forwards;
+            z-index: 10;
+            text-shadow: 0 0 10px white;
+        }
+
+        .aunt-btn.sad img {
+            filter: grayscale(100%) brightness(50%);
+        }
+
+        @keyframes popInOut {
+            0% { transform: scale(0); opacity: 0; }
+            20% { transform: scale(1.2); opacity: 1; }
+            80% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        
+        .aunt-btn .name {
+            font-size: 12px;
+            font-weight: bold;
+            padding: 5px 0;
+            text-align: center;
+            background: white;
+            width: 100%;
+        }
+
+        #game-area {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .plate {
+            position: absolute;
+            bottom: 20px;
+            left: 350px;
+            width: 120px;
+            height: 20px;
+            background: #ecf0f1;
+            border: 2px solid #bdc3c7;
+            border-radius: 50% 50% 10px 10px;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.3);
+            pointer-events: none;
+        }
+
+        .food {
+            position: absolute;
+            font-size: 30px;
+            pointer-events: none;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        #game-speech {
+            position: absolute;
+            top: 150px;
+            left: 200px;
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            border: 3px solid var(--accent);
+            font-size: 20px;
+            font-weight: bold;
+            display: none;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            z-index: 60;
+        }
+        
+        #game-speech::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: -20px;
+            margin-top: -10px;
+            border-width: 10px 20px 10px 0;
+            border-style: solid;
+            border-color: transparent var(--accent) transparent transparent;
+        }
+
+        .feedback {
+            position: absolute;
+            font-weight: bold;
+            font-size: 24px;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            z-index: 200;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+
+        /* END SCENE */
+        #scene-end {
+            background-color: var(--primary);
+            text-align: center;
+        }
+
+        .result-title {
+            font-size: 40px;
+            color: var(--accent);
+            margin-bottom: 20px;
+        }
+
+        .result-stat {
+            font-size: 24px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+
+    <div id="scene-bus" class="scene active-scene">
+        <div class="bus-graphic" id="bus">
+            TA3 OTOBÜSÜ
+            <div class="bus-door"></div>
+        </div>
+        <div class="log-box" id="bus-log">Otobüs Bekleniyor...</div>
+        <button class="btn" id="btn-skip-bus" style="display: none; margin-top: 20px;">Geç</button>
+        <div class="speech-bubble" id="bus-bubble" style="top: 100px; left: 500px;"></div>
+    </div>
+
+    <div id="scene-intro" class="scene">
+        <div class="portrait" id="intro-portrait"></div>
+        <div class="char-name" id="intro-name">İsim</div>
+        <div class="char-role" id="intro-role">Rolü</div>
+        <div class="char-desc" id="intro-desc">Açıklama</div>
+        <button class="btn" id="btn-next-intro">İleri</button>
+    </div>
+
+    <div id="scene-game" class="scene">
+        <div class="zeugma-painting"></div>
+        
+        <div class="game-ui">
+            <div>Süre: <span id="ui-time">60</span>s</div>
+            <div>Mod: <span id="ui-mood">100</span>%</div>
+            <div>İtibar: <span id="ui-rep">0</span></div>
+            <div>Yemek: <span id="ui-food">0</span></div>
+        </div>
+
+        <div class="aunts-sidebar" id="aunts-sidebar"></div>
+        <div id="game-speech">"Benim oğlum mühendis!"</div>
+
+        <div id="game-area">
+            <div class="plate" id="player-plate"></div>
+        </div>
+    </div>
+
+    <div id="scene-end" class="scene">
+        <div class="result-title" id="end-title">Oyun Bitti!</div>
+        <div class="result-stat">Toplanan Yemek: <span id="end-food">0</span></div>
+        <div class="result-stat">Teyze İtibarı: <span id="end-rep">0</span></div>
+        <div class="result-stat">Nihai Mod: <span id="end-mood">0</span>%</div>
+        <div id="end-msg" style="font-size: 20px; font-style: italic; margin: 20px 0; max-width: 80%;"></div>
+        <button class="btn" id="btn-play-again">Tekrar Oyna</button>
+    </div>
+
+</div>
+
+<script>
+    const characters = [
+        { 
+            id: 'nuran', 
+            name: 'Nuran Teyze', 
+            role: 'Ev Sahibi / Ana Karakter',
+            desc: 'Grubun lideri, dedikodu ağının santrali. Otoriter ve ikramıyla övünür. Çay bardağını asa gibi tutar.', 
+            image: 'C:/Users/Fatma Büşra Özkaya/.gemini/antigravity/brain/e78544d0-e113-4431-b480-f9087faf9ed9/nuran_teyze_1773445340155.png'
+        },
+        { 
+            id: 'sukran', 
+            name: 'Şükran Teyze', 
+            role: 'Hastalık Hastası',
+            desc: 'Negatif enerji kaynağı, karamsar. Sürekli bir yeri ağrır. Reçeteler ve doktorlar uzmanlık alanıdır.', 
+            image: 'C:/Users/Fatma Büşra Özkaya/.gemini/antigravity/brain/e78544d0-e113-4431-b480-f9087faf9ed9/sukran_teyze_1773445365568.png'
+        },
+        { 
+            id: 'mujgan', 
+            name: 'Müjgan Teyze', 
+            role: 'Ekonomi Bakanı',
+            desc: 'Grubun gösterişçi üyesi. Bileziklerini şıngırdatır, sürekli altın fiyatlarını ve dövizi takip eder.', 
+            image: 'C:/Users/Fatma Büşra Özkaya/.gemini/antigravity/brain/e78544d0-e113-4431-b480-f9087faf9ed9/mujgan_teyze_1773445416454.png'
+        },
+        { 
+            id: 'nebahat', 
+            name: 'Nebahat Teyze', 
+            role: 'Ahlak Bekçisi',
+            desc: 'Mahallenin ajanı, gözlemci. Perde arkasından hayatlara karışan, yargılayıcı muhafazakar teyze.', 
+            image: 'C:/Users/Fatma Büşra Özkaya/.gemini/antigravity/brain/e78544d0-e113-4431-b480-f9087faf9ed9/nebahat_teyze_1773445429812.png'
+        },
+        { 
+            id: 'fusun', 
+            name: 'Füsun Teyze', 
+            role: 'Övüngen Büyükanne',
+            desc: 'Kendi ailesini yücelten, boşboğaz bir tip. Telefonunda sürekli torunu ve oğlunun başarılarını gösterir.', 
+            image: 'C:/Users/Fatma Büşra Özkaya/.gemini/antigravity/brain/e78544d0-e113-4431-b480-f9087faf9ed9/fusun_teyze_1773445576193.png'
+        }
+    ];
+
+    const foods = [
+        { emoji: '🥗', name: 'Kısır', score: 10 },
+        { emoji: '🥮', name: 'Börek', score: 15 },
+        { emoji: '🥬', name: 'Sarma', score: 20 },
+        { emoji: '🧁', name: 'Kek', score: 5 },
+        { emoji: '🥐', name: 'Poğaça', score: 5 }
+    ];
+
+    const gossips = [
+        "Benim dizim yine ağrıyor, sıvı toplamış...",
+        "Ay kız altın fiyatları uçmuş, reşat alamayız!",
+        "Şu gençlerin giyimine bak, tövbe estağfurullah.",
+        "Benim torun koleji birincilikle bitirdi yahu.",
+        "Nuran'ın salonundaki bu mozaik de neymiş böyle?"
+    ];
+
+    const attacks = [
+        { text: "Sen neden evlenmedin hala? Evde kaldın!", source: 'nebahat' },
+        { text: "Benim oğlum mühendis oldu, sen daha sürüntü!", source: 'fusun' },
+        { text: "Cereyanda kaldım, camı ört evladım, boynum tutuldu.", source: 'sukran' },
+        { text: "Dolar ne kadar oldu biliyor musun sen?", source: 'mujgan' },
+        { text: "Benim kısırımdan tabağına almadın bakıyorum!", source: 'nuran' },
+        { text: "Şu karşı komşunun kızı boşanmış duydun mu?", source: 'nebahat' }
+    ];
+
+    let currentSceneId = 'scene-bus';
+    let introIndex = 0;
+    
+    let gameActive = false;
+    let lastTime = 0;
+    let gameTimer = 60;
+    
+    let state = { mood: 100, reputation: 0, foodScore: 0, plateX: 350 };
+    let activeFoods = [];
+    let foodSpawnTimer = 0;
+    let foodSpawnInterval = 1500;
+    let currentAttack = null;
+    let attackTimer = 0;
+    let keys = { left: false, right: false };
+
+    const scenes = {
+        bus: document.getElementById('scene-bus'),
+        intro: document.getElementById('scene-intro'),
+        game: document.getElementById('scene-game'),
+        end: document.getElementById('scene-end')
+    };
+
+    const container = document.getElementById('game-container');
+    const plate = document.getElementById('player-plate');
+    const gameArea = document.getElementById('game-area');
+    const uiTime = document.getElementById('ui-time');
+    const uiMood = document.getElementById('ui-mood');
+    const uiRep = document.getElementById('ui-rep');
+    const uiFood = document.getElementById('ui-food');
+    const gameSpeech = document.getElementById('game-speech');
+    const auntsSidebar = document.getElementById('aunts-sidebar');
+
+    function playSound(type) {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            if (type === 'catch') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(400, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.3, ctx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+                osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.1);
+            } else if (type === 'correct') {
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(600, ctx.currentTime); osc.frequency.setValueAtTime(800, ctx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.3, ctx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.3);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(300, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.3);
+                gainNode.gain.setValueAtTime(0.3, ctx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.3);
+            }
+        } catch(e) {}
+    }
+
+    function switchScene(sceneId) {
+        Object.values(scenes).forEach(scene => scene.classList.remove('active-scene'));
+        scenes[sceneId.replace('scene-', '')].classList.add('active-scene');
+        currentSceneId = sceneId;
+    }
+
+    function createFloatingText(text, x, y, color) {
+        const el = document.createElement('div');
+        el.className = 'feedback';
+        el.innerText = text;
+        el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.color = color;
+        scenes.game.appendChild(el);
+        setTimeout(() => el.remove(), 1000);
+    }
+
+    async function runBusScene() {
+        const log = document.getElementById('bus-log');
+        const bus = document.getElementById('bus');
+        const bubble = document.getElementById('bus-bubble');
+        const skipBtn = document.getElementById('btn-skip-bus');
+        const delay = ms => new Promise(res => setTimeout(res, ms));
+
+        let skipping = false;
+        skipBtn.style.display = 'block';
+        skipBtn.onclick = () => { skipping = true; };
+
+        // We show intro for guests (Sukran, Mujgan, Nebahat, Fusun) and the Player boards.
+        const boarders = ['Sen', 'Şükran Teyze', 'Müjgan Teyze', 'Nebahat Teyze', 'Füsun Teyze'];
+        for (let i = 0; i < boarders.length; i++) {
+            if (skipping) break;
+            log.innerText = `${boarders[i]} otobüse biniyor...`;
+            await delay(800);
+            if (skipping) break;
+            log.innerText = `"Dıııt!" - Otobüs kartı okutuldu.`;
+            await delay(800);
+        }
+
+        if (!skipping) {
+            log.innerText = "Otobüs Antepia Durağı'na tırmanıyor...";
+            bus.classList.add('climbing');
+            for (let i = 0; i < 3; i++) {
+                if (skipping) break;
+                await delay(1000);
+                if (skipping) break;
+                bubble.innerText = gossips[Math.floor(Math.random() * gossips.length)];
+                bubble.style.opacity = 1;
+                await delay(2000);
+                bubble.style.opacity = 0;
+            }
+            await delay(1000);
+        }
+        startIntroScene();
+    }
+
+    function startIntroScene() {
+        switchScene('scene-intro');
+        introIndex = 0;
+        showIntroCharacter();
+    }
+
+    function showIntroCharacter() {
+        const char = characters[introIndex];
+        document.getElementById('intro-portrait').style.backgroundImage = `url('${char.image}')`;
+        document.getElementById('intro-name').innerText = char.name;
+        document.getElementById('intro-role').innerText = char.role;
+        document.getElementById('intro-desc').innerText = char.desc;
+        
+        const btn = document.getElementById('btn-next-intro');
+        if (introIndex === characters.length - 1) {
+            btn.innerText = "OYUNA BAŞLA";
+        } else {
+            btn.innerText = "İleri";
+        }
+    }
+
+    document.getElementById('btn-next-intro').addEventListener('click', () => {
+        if (introIndex < characters.length - 1) {
+            introIndex++;
+            showIntroCharacter();
+        } else {
+            startGame();
+        }
+    });
+
+    function startGame() {
+        switchScene('scene-game');
+        state.mood = 100; state.reputation = 0; state.foodScore = 0; state.plateX = 350;
+        gameTimer = 60;
+        activeFoods.forEach(f => f.element.remove()); activeFoods = [];
+        currentAttack = null; gameSpeech.style.display = 'none'; foodSpawnInterval = 1500;
+        updateUI();
+
+        auntsSidebar.innerHTML = '';
+        characters.forEach(char => {
+            const btn = document.createElement('div');
+            btn.className = 'aunt-btn';
+            btn.innerHTML = `<img src="${char.image}" alt="${char.name}"><div class="name">${char.name.split(' ')[0]}</div>`;
+            btn.addEventListener('mousedown', () => handleAuntClick(char.id, btn));
+            auntsSidebar.appendChild(btn);
+        });
+
+        document.addEventListener('keydown', handleKeyDown);
+        document.addEventListener('keyup', handleKeyUp);
+        document.addEventListener('mousemove', handleMouseMove);
+
+        gameActive = true;
+        lastTime = performance.now();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function handleKeyDown(e) {
+        if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+    }
+
+    function handleKeyUp(e) {
+        if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+    }
+
+    function handleMouseMove(e) {
+        if (!gameActive) return;
+        const rect = container.getBoundingClientRect();
+        let relativeX = e.clientX - rect.left - 60;
+        if (relativeX < 140) relativeX = 140; 
+        if (relativeX > 800 - 120) relativeX = 800 - 120;
+        state.plateX = relativeX;
+    }
+
+    function handleAuntClick(auntId, btnElement) {
+        if (!gameActive || !currentAttack) return;
+        const rect = btnElement.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        const x = rect.left - containerRect.left + 50; const y = rect.top - containerRect.top;
+
+        if (currentAttack.source === auntId) {
+            state.reputation += 10; state.mood = Math.min(100, state.mood + 5);
+            playSound('correct'); createFloatingText("+10 İtibar!", x, y, "green"); 
+            btnElement.style.borderColor = "green";
+            btnElement.classList.add("happy");
+        } else {
+            state.mood -= 10;
+            playSound('wrong'); createFloatingText("-10 Mod", x, y, "red"); 
+            btnElement.style.borderColor = "red";
+            btnElement.classList.add("sad");
+        }
+        setTimeout(() => { 
+            btnElement.style.borderColor = "#ccc"; 
+            btnElement.classList.remove("happy");
+            btnElement.classList.remove("sad");
+        }, 1000);
+        gameSpeech.style.display = 'none'; currentAttack = null; updateUI();
+    }
+
+    function updateUI() {
+        uiTime.innerText = Math.ceil(gameTimer);
+        uiMood.innerText = state.mood; uiMood.style.color = state.mood < 30 ? 'red' : 'inherit';
+        uiRep.innerText = state.reputation; uiFood.innerText = state.foodScore;
+    }
+
+    function spawnFood() {
+        const template = foods[Math.floor(Math.random() * foods.length)];
+        const el = document.createElement('div'); el.className = 'food'; el.innerText = template.emoji;
+        const startX = 140 + Math.random() * (800 - 140 - 40);
+        el.style.left = startX + 'px'; el.style.top = '-40px';
+        gameArea.appendChild(el);
+        activeFoods.push({ element: el, x: startX, y: -40, speed: 150 + Math.random() * 100 + (60 - gameTimer) * 2, data: template });
+    }
+
+    function spawnAttack() {
+        if (currentAttack) return;
+        currentAttack = attacks[Math.floor(Math.random() * attacks.length)];
+        gameSpeech.innerText = `"${currentAttack.text}"`; gameSpeech.style.display = 'block';
+        const top = 100 + Math.random() * 200; gameSpeech.style.top = top + 'px';
+        
+        attackTimer = window.setTimeout(() => {
+            if (currentAttack && gameActive) {
+                state.mood -= 5; createFloatingText("-5 Mod (Cevapsız)", 300, top, "red");
+                playSound('wrong'); gameSpeech.style.display = 'none'; currentAttack = null; updateUI();
+            }
+        }, 4000);
+    }
+
+    function gameLoop(timestamp) {
+        if (!gameActive) return;
+        const deltaTime = (timestamp - lastTime) / 1000; lastTime = timestamp;
+        gameTimer -= deltaTime;
+        if (gameTimer <= 0) { endGame(); return; }
+
+        foodSpawnTimer -= deltaTime * 1000;
+        if (foodSpawnTimer <= 0) { spawnFood(); foodSpawnTimer = foodSpawnInterval; foodSpawnInterval = Math.max(500, foodSpawnInterval - 20); }
+
+        if (!currentAttack && Math.random() < 0.005) spawnAttack();
+
+        const speed = 400;
+        if (keys.left) state.plateX -= speed * deltaTime;
+        if (keys.right) state.plateX += speed * deltaTime;
+        if (state.plateX < 140) state.plateX = 140; if (state.plateX > 800 - 120) state.plateX = 800 - 120;
+        plate.style.left = state.plateX + 'px';
+
+        const plateRect = { x: state.plateX, y: 600 - 40, width: 120, height: 20 };
+        for (let i = activeFoods.length - 1; i >= 0; i--) {
+            const f = activeFoods[i]; f.y += f.speed * deltaTime; f.element.style.top = f.y + 'px';
+            if (f.y > 600) { f.element.remove(); activeFoods.splice(i, 1); }
+            else if (f.y + 30 > plateRect.y && f.y < plateRect.y + plateRect.height && f.x + 30 > plateRect.x && f.x < plateRect.x + plateRect.width) {
+                state.foodScore += f.data.score; playSound('catch'); createFloatingText(`+${f.data.score}`, f.x, f.y, "white");
+                f.element.remove(); activeFoods.splice(i, 1); updateUI();
+            }
+        }
+        if (state.mood <= 0) { endGame(true); return; }
+        updateUI(); requestAnimationFrame(gameLoop);
+    }
+
+    function endGame(failed = false) {
+        gameActive = false;
+        document.removeEventListener('keydown', handleKeyDown); document.removeEventListener('keyup', handleKeyUp); document.removeEventListener('mousemove', handleMouseMove);
+        if (currentAttack) { clearTimeout(attackTimer); currentAttack = null; }
+        switchScene('scene-end');
+
+        document.getElementById('end-food').innerText = state.foodScore;
+        document.getElementById('end-rep').innerText = state.reputation;
+        document.getElementById('end-mood').innerText = Math.max(0, state.mood);
+
+        const title = document.getElementById('end-title'); const msg = document.getElementById('end-msg');
+        if (failed) {
+            title.innerText = "Rezil Oldun!"; title.style.color = "red";
+            msg.innerText = `"Ah canım, modun çok düştü, altın gününü kaldıramadın. Nuran teyze seni tüm mahalleye rezil etti!"`;
+        } else {
+            if (state.reputation > 50 && state.foodScore > 300) {
+                title.innerText = "Altın Günün Yıldızı!"; title.style.color = "gold";
+                msg.innerText = `"Teyzeler sana bayıldı! Bütün dedikodulara göğüs gerdin ve kimselere laf vermedin. Helal olsun!"`;
+            } else {
+                title.innerText = "Günü Kurtardın"; title.style.color = "white";
+                msg.innerText = `"Eh, fena değildi. Biraz pot kırdın ama karnın doydu. Bir dahaki sefere daha hazırlıklı gel."`;
+            }
+        }
+    }
+
+    document.getElementById('btn-play-again').addEventListener('click', () => { startGame(); });
+    window.onload = () => { runBusScene(); };
+</script>
+</body>
+</html>
